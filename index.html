@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Story Reader</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 700px; margin: auto; padding: 20px; background: #f9f9f9; }
+h1, h2 { text-align: center; }
+.story-card { background: #fff; padding: 15px; margin: 10px 0; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: pointer; }
+.story-card:hover { background: #f0f0f0; }
+button { padding: 8px 12px; margin-top: 10px; cursor: pointer; }
+#storyContent { white-space: pre-wrap; margin-top: 10px; background: #fff; padding: 15px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+</style>
+</head>
+<body>
+
+<h1>Simple Story Reader</h1>
+<h2>Stories</h2>
+
+<div id="storyList">Loading stories...</div>
+
+<div id="storyView" style="display:none;">
+    <h2 id="storyTitle"></h2>
+    <p><strong>Author:</strong> <span id="storyAuthor"></span></p>
+    <div id="storyContent"></div>
+    <button onclick="listenStory()">🔊 Listen</button>
+    <button onclick="backToList()">⬅ Back to stories</button>
+</div>
+
+<script type="module">
+// Import Firebase
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyBhlv1OaWRH3SE8Ek97g9dsAiY8VE07l-g",
+  authDomain: "story-reader-1394a.firebaseapp.com",
+  projectId: "story-reader-1394a",
+  storageBucket: "story-reader-1394a.firebasestorage.app",
+  messagingSenderId: "579552436216",
+  appId: "1:579552436216:web:b29e06fd18efb3bcd4400d",
+  measurementId: "G-4Y8NTWRYYH"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let currentStoryContent = "";
+
+// Load stories from Firestore
+async function loadStories() {
+    const listDiv = document.getElementById("storyList");
+    listDiv.innerHTML = "Loading stories...";
+
+    try {
+        const q = query(collection(db, "stories"), orderBy("dateAdded", "desc"));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            listDiv.innerHTML = "No stories found.";
+            return;
+        }
+
+        listDiv.innerHTML = "";
+        querySnapshot.forEach(doc => {
+            const data = doc.data();
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.innerHTML = `<h3>${data.title}</h3><p>by ${data.author}</p>`;
+            card.onclick = () => openStory(data);
+            listDiv.appendChild(card);
+        });
+    } catch (err) {
+        listDiv.innerHTML = "Error loading stories.";
+        console.error(err);
+    }
+}
+
+// Open story
+function openStory(data) {
+    document.getElementById("storyList").style.display = "none";
+    document.getElementById("storyView").style.display = "block";
+    document.getElementById("storyTitle").innerText = data.title;
+    document.getElementById("storyAuthor").innerText = data.author;
+    document.getElementById("storyContent").innerText = data.content;
+    currentStoryContent = data.content;
+}
+
+// Listen to story
+function listenStory() {
+    if (!currentStoryContent) return;
+    const utterance = new SpeechSynthesisUtterance(currentStoryContent);
+    speechSynthesis.speak(utterance);
+}
+
+// Back to story list
+function backToList() {
+    document.getElementById("storyView").style.display = "none";
+    document.getElementById("storyList").style.display = "block";
+    currentStoryContent = "";
+}
+
+// Initial load
+loadStories();
+</script>
+
+</body>
+</html>
